@@ -735,7 +735,7 @@ This getter returns the `HookStats` collector for this instance. Stats collectio
 
 Set `hookStats.enabled = false` to pause collection and keep the current data. Set `hookStats.enabled = true` again to resume the same collector.
 
-Version 3.2.0 named this getter `.stats`. That name caused type errors in subclasses that have their own `stats` member. If your code reads `.stats` for hook stats, change it to `.hookStats`.
+Version 3.2.0 named this getter `.stats`. That name caused type errors in subclasses that have their own `stats` member. Version 3.3.0 changed the name to `.hookStats`. If your code reads `.stats` for hook stats, change it to `.hookStats`.
 
 The collector exposes these properties:
 
