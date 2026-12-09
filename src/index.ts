@@ -85,10 +85,10 @@ export class Hookified extends Eventified {
 	}
 
 	/**
-	 * Gets the hook stats collector.
+	 * Returns the hook stats collector for this instance.
 	 * @returns {HookStats}
 	 */
-	public get hookStats(): HookStats {
+	public getHookStats(): HookStats {
 		return this._hookStats;
 	}
 

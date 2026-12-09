@@ -47,14 +47,14 @@ describe("HookStats", () => {
 		const nowSpy = vi.spyOn(performance, "now");
 		const hookified = new Hookified();
 
-		expect(hookified.hookStats).toBeInstanceOf(HookStats);
-		expect(hookified.hookStats.enabled).toBe(false);
-		expect(hookified.hookStats.calls).toBe(0);
-		expect(hookified.hookStats.errors).toBe(0);
-		expect(hookified.hookStats.skipped).toBe(0);
-		expect(hookified.hookStats.blocked).toBe(0);
-		expect(hookified.hookStats.pending).toBe(0);
-		expect(hookified.hookStats.duration).toEqual({
+		expect(hookified.getHookStats()).toBeInstanceOf(HookStats);
+		expect(hookified.getHookStats().enabled).toBe(false);
+		expect(hookified.getHookStats().calls).toBe(0);
+		expect(hookified.getHookStats().errors).toBe(0);
+		expect(hookified.getHookStats().skipped).toBe(0);
+		expect(hookified.getHookStats().blocked).toBe(0);
+		expect(hookified.getHookStats().pending).toBe(0);
+		expect(hookified.getHookStats().duration).toEqual({
 			count: 0,
 			sum: 0,
 			min: 0,
@@ -62,18 +62,18 @@ describe("HookStats", () => {
 			last: 0,
 			mean: 0,
 		});
-		expect(hookified.hookStats.events).toEqual([]);
-		expect(hookified.hookStats.overflow).toBeUndefined();
-		expect(hookified.hookStats.registration).toEqual({
+		expect(hookified.getHookStats().events).toEqual([]);
+		expect(hookified.getHookStats().overflow).toBeUndefined();
+		expect(hookified.getHookStats().registration).toEqual({
 			registered: 0,
 			replaced: 0,
 			removed: 0,
 			removeMisses: 0,
 		});
-		expect(hookified.hookStats.topCalls()).toEqual([]);
-		expect(hookified.hookStats.longestCalls()).toEqual([]);
+		expect(hookified.getHookStats().topCalls()).toEqual([]);
+		expect(hookified.getHookStats().longestCalls()).toEqual([]);
 		expect("getStats" in hookified).toBe(false);
-		expect("getStats" in hookified.hookStats).toBe(false);
+		expect("getStats" in hookified.getHookStats()).toBe(false);
 
 		const handler = () => {};
 		const stored = hookified.onHook({ id: "h1", event: "save", handler });
@@ -86,9 +86,9 @@ describe("HookStats", () => {
 		hookified.clearHooks();
 
 		expect(nowSpy).not.toHaveBeenCalled();
-		expect(hookified.hookStats.calls).toBe(0);
-		expect(hookified.hookStats.events).toEqual([]);
-		expect(hookified.hookStats.registration).toEqual({
+		expect(hookified.getHookStats().calls).toBe(0);
+		expect(hookified.getHookStats().events).toEqual([]);
+		expect(hookified.getHookStats().registration).toEqual({
 			registered: 0,
 			replaced: 0,
 			removed: 0,
@@ -99,40 +99,40 @@ describe("HookStats", () => {
 	test("enableStats option and runtime enabled toggle work as expected", async () => {
 		createClock([0, 2, 10, 13, 20, 25]);
 		const enabledByOption = new Hookified({ enableStats: true });
-		expect(enabledByOption.hookStats.enabled).toBe(true);
+		expect(enabledByOption.getHookStats().enabled).toBe(true);
 
 		const hookified = new Hookified();
 		hookified.onHook({ id: "h1", event: "work", handler: () => {} });
 		await hookified.hook("work");
-		expect(hookified.hookStats.calls).toBe(0);
-		expect(hookified.hookStats.events).toEqual([]);
+		expect(hookified.getHookStats().calls).toBe(0);
+		expect(hookified.getHookStats().events).toEqual([]);
 
 		// Same value is a no-op
-		hookified.hookStats.enabled = false;
-		expect(hookified.hookStats.enabled).toBe(false);
+		hookified.getHookStats().enabled = false;
+		expect(hookified.getHookStats().enabled).toBe(false);
 
 		// Enable at runtime: only later calls count
-		hookified.hookStats.enabled = true;
-		hookified.hookStats.enabled = true;
-		expect(hookified.hookStats.enabled).toBe(true);
+		hookified.getHookStats().enabled = true;
+		hookified.getHookStats().enabled = true;
+		expect(hookified.getHookStats().enabled).toBe(true);
 
 		await hookified.hook("work");
-		expect(hookified.hookStats.calls).toBe(1);
-		expect(hookified.hookStats.duration.sum).toBe(2);
+		expect(hookified.getHookStats().calls).toBe(1);
+		expect(hookified.getHookStats().duration.sum).toBe(2);
 
 		// Disable: keeps collected data and stops counting
-		hookified.hookStats.enabled = false;
+		hookified.getHookStats().enabled = false;
 		await hookified.hook("work");
-		expect(hookified.hookStats.calls).toBe(1);
-		expect(hookified.hookStats.duration.sum).toBe(2);
-		expect(hookified.hookStats.topCalls()).toHaveLength(1);
-		expect(hookified.hookStats.longestCalls()).toHaveLength(1);
+		expect(hookified.getHookStats().calls).toBe(1);
+		expect(hookified.getHookStats().duration.sum).toBe(2);
+		expect(hookified.getHookStats().topCalls()).toHaveLength(1);
+		expect(hookified.getHookStats().longestCalls()).toHaveLength(1);
 
 		// Re-enable: resumes the same collector
-		hookified.hookStats.enabled = true;
+		hookified.getHookStats().enabled = true;
 		await hookified.hook("work");
-		expect(hookified.hookStats.calls).toBe(2);
-		expect(hookified.hookStats.duration.sum).toBe(5);
+		expect(hookified.getHookStats().calls).toBe(2);
+		expect(hookified.getHookStats().duration.sum).toBe(5);
 	});
 
 	test("counts single handler, multiple handlers, two events, and ignores empty dispatches", async () => {
@@ -147,8 +147,8 @@ describe("HookStats", () => {
 		await hookified.hook("empty-arr");
 		hookified.hookSync("empty-arr");
 		expect(nowSpy).not.toHaveBeenCalled();
-		expect(hookified.hookStats.calls).toBe(0);
-		expect(hookified.hookStats.events).toEqual([]);
+		expect(hookified.getHookStats().calls).toBe(0);
+		expect(hookified.getHookStats().events).toEqual([]);
 
 		hookified.onHook({ id: "a1", event: "alpha", handler: () => {} });
 		hookified.onHook({ id: "a2", event: "alpha", handler: () => {} });
@@ -157,8 +157,8 @@ describe("HookStats", () => {
 		await hookified.hook("alpha");
 		await hookified.hook("beta");
 
-		expect(hookified.hookStats.calls).toBe(2);
-		expect(hookified.hookStats.duration).toEqual({
+		expect(hookified.getHookStats().calls).toBe(2);
+		expect(hookified.getHookStats().duration).toEqual({
 			count: 2,
 			sum: 8,
 			min: 4,
@@ -167,7 +167,7 @@ describe("HookStats", () => {
 			mean: 4,
 		});
 
-		const events = hookified.hookStats.events;
+		const events = hookified.getHookStats().events;
 		expect(events.map((e) => e.event)).toEqual(["alpha", "beta"]);
 		expect(events[0].calls).toBe(1);
 		expect(events[0].handlers).toBe(2);
@@ -197,9 +197,9 @@ describe("HookStats", () => {
 		await hookified.afterHook("save");
 		await hookified.callHook("save");
 
-		expect(hookified.hookStats.calls).toBe(3);
+		expect(hookified.getHookStats().calls).toBe(3);
 		expect(
-			hookified.hookStats.events.map((event) => ({
+			hookified.getHookStats().events.map((event) => ({
 				event: event.event,
 				calls: event.calls,
 				sum: event.duration.sum,
@@ -240,13 +240,13 @@ describe("HookStats", () => {
 
 		await withListener.hook("job");
 		expect(errors).toEqual(["job: boom"]);
-		expect(withListener.hookStats.calls).toBe(1);
-		expect(withListener.hookStats.errors).toBe(1);
-		expect(withListener.hookStats.pending).toBe(0);
-		expect(withListener.hookStats.duration.sum).toBe(10);
-		expect(withListener.hookStats.events[0].hooks[0].errors).toBe(1);
-		expect(withListener.hookStats.events[0].hooks[0].duration.sum).toBe(4);
-		expect(withListener.hookStats.events[0].hooks[1].duration.sum).toBe(6);
+		expect(withListener.getHookStats().calls).toBe(1);
+		expect(withListener.getHookStats().errors).toBe(1);
+		expect(withListener.getHookStats().pending).toBe(0);
+		expect(withListener.getHookStats().duration.sum).toBe(10);
+		expect(withListener.getHookStats().events[0].hooks[0].errors).toBe(1);
+		expect(withListener.getHookStats().events[0].hooks[0].duration.sum).toBe(4);
+		expect(withListener.getHookStats().events[0].hooks[1].duration.sum).toBe(6);
 
 		// 2. With throwOnHookError: true (and listener so emit does not throw first)
 		vi.restoreAllMocks();
@@ -266,13 +266,13 @@ describe("HookStats", () => {
 		throwing.onHook({ id: "h2", event: "job", handler: () => {} });
 
 		await expect(throwing.hook("job")).rejects.toThrow("job: fatal");
-		expect(throwing.hookStats.calls).toBe(1);
-		expect(throwing.hookStats.errors).toBe(1);
-		expect(throwing.hookStats.pending).toBe(0);
-		expect(throwing.hookStats.duration.count).toBe(1);
-		expect(throwing.hookStats.duration.sum).toBe(5);
-		expect(throwing.hookStats.events[0].hooks[0].errors).toBe(1);
-		expect(throwing.hookStats.events[0].hooks[1].calls).toBe(0);
+		expect(throwing.getHookStats().calls).toBe(1);
+		expect(throwing.getHookStats().errors).toBe(1);
+		expect(throwing.getHookStats().pending).toBe(0);
+		expect(throwing.getHookStats().duration.count).toBe(1);
+		expect(throwing.getHookStats().duration.sum).toBe(5);
+		expect(throwing.getHookStats().events[0].hooks[0].errors).toBe(1);
+		expect(throwing.getHookStats().events[0].hooks[1].calls).toBe(0);
 
 		// 3. With no error listener (emit throws because throwOnEmptyListeners defaults to true)
 		vi.restoreAllMocks();
@@ -287,13 +287,13 @@ describe("HookStats", () => {
 		});
 
 		await expect(noListener.hook("job")).rejects.toThrow("job: unhandled");
-		expect(noListener.hookStats.calls).toBe(1);
-		expect(noListener.hookStats.errors).toBe(1);
-		expect(noListener.hookStats.pending).toBe(0);
-		expect(noListener.hookStats.duration.count).toBe(1);
-		expect(noListener.hookStats.duration.sum).toBe(7);
-		expect(noListener.hookStats.events[0].hooks[0].errors).toBe(1);
-		expect(noListener.hookStats.events[0].hooks[0].duration.sum).toBe(7);
+		expect(noListener.getHookStats().calls).toBe(1);
+		expect(noListener.getHookStats().errors).toBe(1);
+		expect(noListener.getHookStats().pending).toBe(0);
+		expect(noListener.getHookStats().duration.count).toBe(1);
+		expect(noListener.getHookStats().duration.sum).toBe(7);
+		expect(noListener.getHookStats().events[0].hooks[0].errors).toBe(1);
+		expect(noListener.getHookStats().events[0].hooks[0].duration.sum).toBe(7);
 	});
 
 	test("tracks hookSync async skips, sync throws, resolved promises, and late rejections", async () => {
@@ -308,11 +308,11 @@ describe("HookStats", () => {
 		skipOnly.hookSync("sync-ev");
 
 		expect(nowSpy).not.toHaveBeenCalled();
-		expect(skipOnly.hookStats.calls).toBe(1);
-		expect(skipOnly.hookStats.skipped).toBe(1);
-		expect(skipOnly.hookStats.pending).toBe(0);
-		expect(skipOnly.hookStats.duration.count).toBe(1);
-		expect(skipOnly.hookStats.events[0].hooks[0]).toEqual({
+		expect(skipOnly.getHookStats().calls).toBe(1);
+		expect(skipOnly.getHookStats().skipped).toBe(1);
+		expect(skipOnly.getHookStats().pending).toBe(0);
+		expect(skipOnly.getHookStats().duration.count).toBe(1);
+		expect(skipOnly.getHookStats().events[0].hooks[0]).toEqual({
 			id: "async-h",
 			calls: 0,
 			errors: 0,
@@ -320,7 +320,7 @@ describe("HookStats", () => {
 			pending: 0,
 			duration: { count: 0, sum: 0, min: 0, max: 0, last: 0, mean: 0 },
 		});
-		expect(skipOnly.hookStats.longestCalls()).toEqual([]);
+		expect(skipOnly.getHookStats().longestCalls()).toEqual([]);
 
 		// Sync throw: with listener (listener time excluded), throwOnHookError, and no listener
 		vi.restoreAllMocks();
@@ -350,9 +350,9 @@ describe("HookStats", () => {
 
 		syncErr.hookSync("ev");
 		expect(seenErrors).toEqual(["ev: sync boom"]);
-		expect(syncErr.hookStats.errors).toBe(1);
-		expect(syncErr.hookStats.duration.sum).toBe(5);
-		expect(syncErr.hookStats.events[0].hooks[0].duration.sum).toBe(3);
+		expect(syncErr.getHookStats().errors).toBe(1);
+		expect(syncErr.getHookStats().duration.sum).toBe(5);
+		expect(syncErr.getHookStats().events[0].hooks[0].duration.sum).toBe(3);
 
 		// Sync throw with throwOnHookError: true
 		vi.restoreAllMocks();
@@ -370,8 +370,8 @@ describe("HookStats", () => {
 			},
 		});
 		expect(() => syncThrow.hookSync("ev")).toThrow("ev: sync rethrow");
-		expect(syncThrow.hookStats.errors).toBe(1);
-		expect(syncThrow.hookStats.duration.sum).toBe(4);
+		expect(syncThrow.getHookStats().errors).toBe(1);
+		expect(syncThrow.getHookStats().duration.sum).toBe(4);
 
 		// Sync throw with no error listener (emit throws)
 		vi.restoreAllMocks();
@@ -385,8 +385,8 @@ describe("HookStats", () => {
 			},
 		});
 		expect(() => syncNoListener.hookSync("ev")).toThrow("ev: no listener");
-		expect(syncNoListener.hookStats.errors).toBe(1);
-		expect(syncNoListener.hookStats.duration.sum).toBe(6);
+		expect(syncNoListener.getHookStats().errors).toBe(1);
+		expect(syncNoListener.getHookStats().duration.sum).toBe(6);
 
 		// Promise returning non-async handler: resolves and rejects late
 		vi.restoreAllMocks();
@@ -395,7 +395,7 @@ describe("HookStats", () => {
 		const lateMessages: string[] = [];
 		promiseHooks.on("error", (err: Error) => {
 			lateMessages.push(err.message);
-			expect(promiseHooks.hookStats.errors).toBe(1);
+			expect(promiseHooks.getHookStats().errors).toBe(1);
 		});
 		promiseHooks.onHook({
 			id: "resolves",
@@ -413,11 +413,11 @@ describe("HookStats", () => {
 		});
 		expect(unhandled).toEqual([]);
 		expect(lateMessages).toEqual(["late: late boom"]);
-		expect(promiseHooks.hookStats.calls).toBe(1);
-		expect(promiseHooks.hookStats.errors).toBe(1);
-		expect(promiseHooks.hookStats.duration.sum).toBe(3);
-		expect(promiseHooks.hookStats.events[0].hooks[0].errors).toBe(0);
-		expect(promiseHooks.hookStats.events[0].hooks[1].errors).toBe(1);
+		expect(promiseHooks.getHookStats().calls).toBe(1);
+		expect(promiseHooks.getHookStats().errors).toBe(1);
+		expect(promiseHooks.getHookStats().duration.sum).toBe(3);
+		expect(promiseHooks.getHookStats().events[0].hooks[0].errors).toBe(0);
+		expect(promiseHooks.getHookStats().events[0].hooks[1].errors).toBe(1);
 
 		// Late rejection after enabled = false still increments the same records
 		vi.restoreAllMocks();
@@ -435,13 +435,13 @@ describe("HookStats", () => {
 		});
 
 		paused.hookSync("late");
-		paused.hookStats.enabled = false;
+		paused.getHookStats().enabled = false;
 		const pausedUnhandled = await collectUnhandledRejections(() => {
 			rejectPaused(new Error("after pause"));
 		});
 		expect(pausedUnhandled).toEqual([]);
-		expect(paused.hookStats.errors).toBe(1);
-		expect(paused.hookStats.events[0].hooks[0].errors).toBe(1);
+		expect(paused.getHookStats().errors).toBe(1);
+		expect(paused.getHookStats().events[0].hooks[0].errors).toBe(1);
 
 		// Late rejection after resetStats() does not change new counters and throws nothing
 		vi.restoreAllMocks();
@@ -459,14 +459,14 @@ describe("HookStats", () => {
 		});
 
 		resetCase.hookSync("late");
-		resetCase.hookStats.resetStats();
+		resetCase.getHookStats().resetStats();
 		const resetUnhandled = await collectUnhandledRejections(() => {
 			rejectReset(new Error("after reset"));
 		});
 		expect(resetUnhandled).toEqual([]);
-		expect(resetCase.hookStats.calls).toBe(0);
-		expect(resetCase.hookStats.errors).toBe(0);
-		expect(resetCase.hookStats.events).toEqual([]);
+		expect(resetCase.getHookStats().calls).toBe(0);
+		expect(resetCase.getHookStats().errors).toBe(0);
+		expect(resetCase.getHookStats().events).toEqual([]);
 	});
 
 	test("computes durations with 3-decimal rounding, floating point sum, and chronological last", async () => {
@@ -476,7 +476,7 @@ describe("HookStats", () => {
 		hookified.onHook({ id: "h", event: "precision", handler: () => {} });
 
 		// Zero-count duration before any call
-		expect(hookified.hookStats.duration).toEqual({
+		expect(hookified.getHookStats().duration).toEqual({
 			count: 0,
 			sum: 0,
 			min: 0,
@@ -484,7 +484,7 @@ describe("HookStats", () => {
 			last: 0,
 			mean: 0,
 		});
-		expect(hookified.hookStats.events[0].duration).toEqual({
+		expect(hookified.getHookStats().events[0].duration).toEqual({
 			count: 0,
 			sum: 0,
 			min: 0,
@@ -495,7 +495,7 @@ describe("HookStats", () => {
 
 		await hookified.hook("precision");
 		await hookified.hook("precision");
-		expect(hookified.hookStats.duration).toEqual({
+		expect(hookified.getHookStats().duration).toEqual({
 			count: 2,
 			sum: 0.3,
 			min: 0.1,
@@ -506,7 +506,7 @@ describe("HookStats", () => {
 
 		await hookified.hook("precision");
 		// Unrounded sum is 0.3014, mean is 0.100466... -> 0.1
-		expect(hookified.hookStats.duration).toEqual({
+		expect(hookified.getHookStats().duration).toEqual({
 			count: 3,
 			sum: 0.301,
 			min: 0.001,
@@ -556,7 +556,7 @@ describe("HookStats", () => {
 		resolveSlow();
 		await slowPromise;
 
-		expect(multi.hookStats.duration).toEqual({
+		expect(multi.getHookStats().duration).toEqual({
 			count: 3,
 			sum: 27,
 			min: 2,
@@ -581,19 +581,19 @@ describe("HookStats", () => {
 
 		const pendingCall = hookified.hook("async-op");
 
-		expect(hookified.hookStats.pending).toBe(1);
-		expect(hookified.hookStats.calls).toBe(1);
-		expect(hookified.hookStats.events[0].pending).toBe(1);
-		expect(hookified.hookStats.events[0].hooks[0].pending).toBe(1);
-		expect(hookified.hookStats.longestCalls()).toEqual([]);
+		expect(hookified.getHookStats().pending).toBe(1);
+		expect(hookified.getHookStats().calls).toBe(1);
+		expect(hookified.getHookStats().events[0].pending).toBe(1);
+		expect(hookified.getHookStats().events[0].hooks[0].pending).toBe(1);
+		expect(hookified.getHookStats().longestCalls()).toEqual([]);
 
 		resolveFirst();
 		await pendingCall;
 
-		expect(hookified.hookStats.pending).toBe(0);
-		expect(hookified.hookStats.events[0].pending).toBe(0);
-		expect(hookified.hookStats.events[0].hooks[0].pending).toBe(0);
-		expect(hookified.hookStats.duration.last).toBe(12);
+		expect(hookified.getHookStats().pending).toBe(0);
+		expect(hookified.getHookStats().events[0].pending).toBe(0);
+		expect(hookified.getHookStats().events[0].hooks[0].pending).toBe(0);
+		expect(hookified.getHookStats().duration.last).toBe(12);
 
 		// Reset while in-flight: new counters stay clean when old deferred finishes
 		let resolveSecond!: () => void;
@@ -606,14 +606,14 @@ describe("HookStats", () => {
 				}),
 		});
 		const inFlight = hookified.hook("async-op");
-		expect(hookified.hookStats.pending).toBe(1);
-		hookified.hookStats.resetStats();
-		expect(hookified.hookStats.pending).toBe(0);
+		expect(hookified.getHookStats().pending).toBe(1);
+		hookified.getHookStats().resetStats();
+		expect(hookified.getHookStats().pending).toBe(0);
 		resolveSecond();
 		await inFlight;
-		expect(hookified.hookStats.calls).toBe(0);
-		expect(hookified.hookStats.pending).toBe(0);
-		expect(hookified.hookStats.duration.count).toBe(0);
+		expect(hookified.getHookStats().calls).toBe(0);
+		expect(hookified.getHookStats().pending).toBe(0);
+		expect(hookified.getHookStats().duration.count).toBe(0);
 	});
 
 	test("tracks blocked dispatches for deprecated hooks and ignores blocked registrations", async () => {
@@ -628,18 +628,18 @@ describe("HookStats", () => {
 
 		expect(hookified.onHook({ event: "old", handler })).toBeUndefined();
 		hookified.onceHook({ event: "old", handler });
-		expect(hookified.hookStats.events).toEqual([]);
-		expect(hookified.hookStats.blocked).toBe(0);
-		expect(hookified.hookStats.registration.registered).toBe(0);
+		expect(hookified.getHookStats().events).toEqual([]);
+		expect(hookified.getHookStats().blocked).toBe(0);
+		expect(hookified.getHookStats().registration.registered).toBe(0);
 
 		await hookified.hook("old");
 		hookified.hookSync("old");
 
 		expect(handler).not.toHaveBeenCalled();
 		expect(nowSpy).not.toHaveBeenCalled();
-		expect(hookified.hookStats.blocked).toBe(2);
-		expect(hookified.hookStats.calls).toBe(0);
-		expect(hookified.hookStats.events).toEqual([
+		expect(hookified.getHookStats().blocked).toBe(2);
+		expect(hookified.getHookStats().calls).toBe(0);
+		expect(hookified.getHookStats().events).toEqual([
 			{
 				event: "old",
 				handlers: 0,
@@ -671,12 +671,12 @@ describe("HookStats", () => {
 			{ position: "Top" },
 		);
 		hookified.onHook({ id: "mid", event: "ev", handler: fnC }, { position: 1 });
-		expect(hookified.hookStats.events[0].hooks.map((h) => h.id)).toEqual([
+		expect(hookified.getHookStats().events[0].hooks.map((h) => h.id)).toEqual([
 			"a",
 			"mid",
 			"b",
 		]);
-		expect(hookified.hookStats.registration).toEqual({
+		expect(hookified.getHookStats().registration).toEqual({
 			registered: 3,
 			replaced: 0,
 			removed: 0,
@@ -685,15 +685,15 @@ describe("HookStats", () => {
 
 		// Replace by id (does not increment registered)
 		hookified.onHook({ id: "mid", event: "ev", handler: fnD });
-		expect(hookified.hookStats.registration).toEqual({
+		expect(hookified.getHookStats().registration).toEqual({
 			registered: 3,
 			replaced: 1,
 			removed: 0,
 			removeMisses: 0,
 		});
 		expect(
-			hookified.hookStats.registration.registered -
-				hookified.hookStats.registration.removed,
+			hookified.getHookStats().registration.registered -
+				hookified.getHookStats().registration.removed,
 		).toBe(countLiveHooks(hookified));
 
 		// removeHook hit and misses (wrong handler & missing event)
@@ -702,7 +702,7 @@ describe("HookStats", () => {
 		expect(
 			hookified.removeHook({ event: "missing", handler: fnA }),
 		).toBeUndefined();
-		expect(hookified.hookStats.registration).toEqual({
+		expect(hookified.getHookStats().registration).toEqual({
 			registered: 3,
 			replaced: 1,
 			removed: 1,
@@ -719,7 +719,7 @@ describe("HookStats", () => {
 			{ event: "ev2", handler: () => {} },
 		]);
 		expect(removedBatch).toHaveLength(1);
-		expect(hookified.hookStats.registration).toEqual({
+		expect(hookified.getHookStats().registration).toEqual({
 			registered: 5,
 			replaced: 1,
 			removed: 2,
@@ -731,7 +731,7 @@ describe("HookStats", () => {
 		expect(hookified.removeHookById("no-such-id")).toBeUndefined();
 		const removedIds = hookified.removeHookById(["e2", "still-missing"]);
 		expect(removedIds).toHaveLength(1);
-		expect(hookified.hookStats.registration).toEqual({
+		expect(hookified.getHookStats().registration).toEqual({
 			registered: 5,
 			replaced: 1,
 			removed: 4,
@@ -743,7 +743,7 @@ describe("HookStats", () => {
 		hookified.prependHook({ id: "top3", event: "ev3", handler: () => {} });
 		expect(hookified.removeEventHooks("ev3")).toHaveLength(2);
 		expect(hookified.removeEventHooks("never-registered")).toEqual([]);
-		expect(hookified.hookStats.registration).toEqual({
+		expect(hookified.getHookStats().registration).toEqual({
 			registered: 7,
 			replaced: 1,
 			removed: 6,
@@ -758,21 +758,21 @@ describe("HookStats", () => {
 			handler: () => {},
 		});
 		await hookified.hook("once-ev");
-		expect(hookified.hookStats.registration).toEqual({
+		expect(hookified.getHookStats().registration).toEqual({
 			registered: 9,
 			replaced: 1,
 			removed: 8,
 			removeMisses: 5,
 		});
 		expect(
-			hookified.hookStats.registration.registered -
-				hookified.hookStats.registration.removed,
+			hookified.getHookStats().registration.registered -
+				hookified.getHookStats().registration.removed,
 		).toBe(countLiveHooks(hookified));
 
 		// clearHooks counts remaining live hooks (1 hook "b" still on "ev")
 		hookified.clearHooks();
 		hookified.clearHooks();
-		expect(hookified.hookStats.registration).toEqual({
+		expect(hookified.getHookStats().registration).toEqual({
 			registered: 9,
 			replaced: 1,
 			removed: 9,
@@ -780,8 +780,8 @@ describe("HookStats", () => {
 		});
 		expect(countLiveHooks(hookified)).toBe(0);
 		expect(
-			hookified.hookStats.registration.registered -
-				hookified.hookStats.registration.removed,
+			hookified.getHookStats().registration.registered -
+				hookified.getHookStats().registration.removed,
 		).toBe(0);
 	});
 
@@ -797,48 +797,51 @@ describe("HookStats", () => {
 		hookified.onHook(custom);
 
 		// Registered while enabled: rows exist before running
-		expect(hookified.hookStats.events[0].hooks.map((h) => h.id)).toEqual([
+		expect(hookified.getHookStats().events[0].hooks.map((h) => h.id)).toEqual([
 			generated?.id,
 			"custom",
 		]);
-		expect(hookified.hookStats.events[0].hooks.map((h) => h.calls)).toEqual([
-			0, 0,
-		]);
+		expect(
+			hookified.getHookStats().events[0].hooks.map((h) => h.calls),
+		).toEqual([0, 0]);
 
 		await hookified.hook("e");
-		expect(hookified.hookStats.events[0].hooks[1].calls).toBe(1);
-		expect(hookified.hookStats.events[0].hooks[1].duration.sum).toBe(2);
+		expect(hookified.getHookStats().events[0].hooks[1].calls).toBe(1);
+		expect(hookified.getHookStats().events[0].hooks[1].duration.sum).toBe(2);
 
 		// Same-id replace resets the handler row even with useHookClone: false
 		hookified.onHook(custom);
-		expect(hookified.hookStats.events[0].hooks[1].calls).toBe(0);
-		expect(hookified.hookStats.events[0].hooks[1].duration.count).toBe(0);
+		expect(hookified.getHookStats().events[0].hooks[1].calls).toBe(0);
+		expect(hookified.getHookStats().events[0].hooks[1].duration.count).toBe(0);
 
 		// Remove custom hook: leaves hooks and leaderboards while event totals stay
 		hookified.removeHookById("custom");
-		expect(hookified.hookStats.events[0].handlers).toBe(1);
-		expect(hookified.hookStats.events[0].hooks.map((h) => h.id)).toEqual([
+		expect(hookified.getHookStats().events[0].handlers).toBe(1);
+		expect(hookified.getHookStats().events[0].hooks.map((h) => h.id)).toEqual([
 			generated?.id,
 		]);
-		expect(hookified.hookStats.events[0].calls).toBe(1);
-		expect(hookified.hookStats.topCalls().map((r) => r.id)).toEqual([
-			generated?.id,
-		]);
+		expect(hookified.getHookStats().events[0].calls).toBe(1);
+		expect(
+			hookified
+				.getHookStats()
+				.topCalls()
+				.map((r) => r.id),
+		).toEqual([generated?.id]);
 
 		// Remove last hook: event totals remain with 0 handlers
 		hookified.removeHookById(generated?.id ?? "");
-		expect(hookified.hookStats.events[0].handlers).toBe(0);
-		expect(hookified.hookStats.events[0].hooks).toEqual([]);
-		expect(hookified.hookStats.events[0].calls).toBe(1);
-		expect(hookified.hookStats.topCalls()).toEqual([]);
-		expect(hookified.hookStats.longestCalls()).toEqual([]);
+		expect(hookified.getHookStats().events[0].handlers).toBe(0);
+		expect(hookified.getHookStats().events[0].hooks).toEqual([]);
+		expect(hookified.getHookStats().events[0].calls).toBe(1);
+		expect(hookified.getHookStats().topCalls()).toEqual([]);
+		expect(hookified.getHookStats().longestCalls()).toEqual([]);
 
 		// Direct mutation of hooks Map bypasses registration counters, reflects live map
-		const regBefore = hookified.hookStats.registration;
+		const regBefore = hookified.getHookStats().registration;
 		hookified.hooks.set("e", [{ event: "e", handler: () => {} }]);
-		expect(hookified.hookStats.registration).toEqual(regBefore);
-		expect(hookified.hookStats.events[0].handlers).toBe(1);
-		expect(hookified.hookStats.events[0].hooks).toEqual([
+		expect(hookified.getHookStats().registration).toEqual(regBefore);
+		expect(hookified.getHookStats().events[0].handlers).toBe(1);
+		expect(hookified.getHookStats().events[0].hooks).toEqual([
 			{
 				calls: 0,
 				errors: 0,
@@ -847,8 +850,8 @@ describe("HookStats", () => {
 				duration: { count: 0, sum: 0, min: 0, max: 0, last: 0, mean: 0 },
 			},
 		]);
-		expect("id" in hookified.hookStats.events[0].hooks[0]).toBe(false);
-		expect(hookified.hookStats.topCalls()).toHaveLength(1);
+		expect("id" in hookified.getHookStats().events[0].hooks[0]).toBe(false);
+		expect(hookified.getHookStats().topCalls()).toHaveLength(1);
 	});
 
 	test("topCalls and longestCalls sort with tie-breakers, cap at 20, and clear on reset", async () => {
@@ -871,7 +874,7 @@ describe("HookStats", () => {
 		await hookified.hook("e-b");
 		await hookified.hook("e-a");
 
-		const top = hookified.hookStats.topCalls();
+		const top = hookified.getHookStats().topCalls();
 		expect(top).toHaveLength(20);
 		expect(top[0].calls).toBe(2);
 		expect(top[0].event).toBe("e-a");
@@ -880,7 +883,7 @@ describe("HookStats", () => {
 		expect(top[13].event).toBe("e-b");
 		expect(top[13].id).toBe("h-01");
 
-		const longest = hookified.hookStats.longestCalls();
+		const longest = hookified.getHookStats().longestCalls();
 		expect(longest).toHaveLength(20);
 		expect(longest[0].id).toBe("h-24");
 		expect(longest[0].duration.max).toBe(25);
@@ -888,10 +891,10 @@ describe("HookStats", () => {
 		expect(longest[19].duration.max).toBe(6);
 
 		// Tie-breaking: missing id sorts before present id, event asc, id asc
-		hookified.hookStats.resetStats();
+		hookified.getHookStats().resetStats();
 		hookified.clearHooks();
-		expect(hookified.hookStats.topCalls()).toEqual([]);
-		expect(hookified.hookStats.longestCalls()).toEqual([]);
+		expect(hookified.getHookStats().topCalls()).toEqual([]);
+		expect(hookified.getHookStats().longestCalls()).toEqual([]);
 
 		hookified.onHook({
 			id: "z",
@@ -934,7 +937,10 @@ describe("HookStats", () => {
 		await hookified.hook("b-ev");
 
 		expect(
-			hookified.hookStats.topCalls().map((r) => [r.event, r.id, r.calls]),
+			hookified
+				.getHookStats()
+				.topCalls()
+				.map((r) => [r.event, r.id, r.calls]),
 		).toEqual([
 			["a-ev", undefined, 1],
 			["a-ev", undefined, 1],
@@ -945,7 +951,8 @@ describe("HookStats", () => {
 		]);
 
 		expect(
-			hookified.hookStats
+			hookified
+				.getHookStats()
 				.longestCalls()
 				.map((r) => [r.event, r.id, r.duration.max]),
 		).toEqual([
@@ -987,8 +994,8 @@ describe("HookStats", () => {
 			},
 		});
 		await hookified.hook("event-0");
-		expect(hookified.hookStats.events).toHaveLength(1000);
-		expect(hookified.hookStats.overflow).toBeUndefined();
+		expect(hookified.getHookStats().events).toHaveLength(1000);
+		expect(hookified.getHookStats().overflow).toBeUndefined();
 
 		// 1001st distinct event lands in overflow
 		let resolveOverflow!: () => void;
@@ -1063,15 +1070,15 @@ describe("HookStats", () => {
 				}),
 		});
 		const pendingOverflow = hookified.hook("event-1003");
-		expect(hookified.hookStats.overflow?.pending).toBe(1);
-		expect(hookified.hookStats.pending).toBe(1);
+		expect(hookified.getHookStats().overflow?.pending).toBe(1);
+		expect(hookified.getHookStats().pending).toBe(1);
 
 		now += 50;
 		resolveOverflow();
 		await pendingOverflow;
 
-		expect(hookified.hookStats.events).toHaveLength(1000);
-		expect(hookified.hookStats.overflow).toEqual({
+		expect(hookified.getHookStats().events).toHaveLength(1000);
+		expect(hookified.getHookStats().overflow).toEqual({
 			calls: 3,
 			errors: 3,
 			skipped: 1,
@@ -1088,12 +1095,12 @@ describe("HookStats", () => {
 		});
 
 		// Totals include named events plus overflow
-		expect(hookified.hookStats.calls).toBe(4);
-		expect(hookified.hookStats.errors).toBe(3);
-		expect(hookified.hookStats.skipped).toBe(1);
-		expect(hookified.hookStats.blocked).toBe(1);
-		expect(hookified.hookStats.pending).toBe(0);
-		expect(hookified.hookStats.duration).toEqual({
+		expect(hookified.getHookStats().calls).toBe(4);
+		expect(hookified.getHookStats().errors).toBe(3);
+		expect(hookified.getHookStats().skipped).toBe(1);
+		expect(hookified.getHookStats().blocked).toBe(1);
+		expect(hookified.getHookStats().pending).toBe(0);
+		expect(hookified.getHookStats().duration).toEqual({
 			count: 4,
 			sum: 68,
 			min: 3,
@@ -1101,15 +1108,21 @@ describe("HookStats", () => {
 			last: 50,
 			mean: 17,
 		});
-		expect(hookified.hookStats.registration.registered).toBe(1007);
-		expect(hookified.hookStats.registration.replaced).toBe(2);
+		expect(hookified.getHookStats().registration.registered).toBe(1007);
+		expect(hookified.getHookStats().registration.replaced).toBe(2);
 
 		// Overflow hooks do not appear in topCalls or longestCalls
 		const topEvents = new Set(
-			hookified.hookStats.topCalls().map((r) => r.event),
+			hookified
+				.getHookStats()
+				.topCalls()
+				.map((r) => r.event),
 		);
 		const longestEvents = new Set(
-			hookified.hookStats.longestCalls().map((r) => r.event),
+			hookified
+				.getHookStats()
+				.longestCalls()
+				.map((r) => r.event),
 		);
 		expect(topEvents.has("event-1000")).toBe(false);
 		expect(topEvents.has("event-1001")).toBe(false);
@@ -1123,29 +1136,29 @@ describe("HookStats", () => {
 		const hookified = new Hookified({ enableStats: true });
 
 		// Reset with no data
-		hookified.hookStats.resetStats();
-		expect(hookified.hookStats.enabled).toBe(true);
-		expect(hookified.hookStats.calls).toBe(0);
+		hookified.getHookStats().resetStats();
+		expect(hookified.getHookStats().enabled).toBe(true);
+		expect(hookified.getHookStats().calls).toBe(0);
 
 		hookified.onHook({ id: "h", event: "ev", handler: () => {} });
 		await hookified.hook("ev");
-		expect(hookified.hookStats.calls).toBe(1);
+		expect(hookified.getHookStats().calls).toBe(1);
 
 		// Reset while paused keeps enabled false
-		hookified.hookStats.enabled = false;
-		hookified.hookStats.resetStats();
-		expect(hookified.hookStats.enabled).toBe(false);
-		expect(hookified.hookStats.calls).toBe(0);
-		expect(hookified.hookStats.events).toEqual([]);
-		expect(hookified.hookStats.overflow).toBeUndefined();
-		expect(hookified.hookStats.registration).toEqual({
+		hookified.getHookStats().enabled = false;
+		hookified.getHookStats().resetStats();
+		expect(hookified.getHookStats().enabled).toBe(false);
+		expect(hookified.getHookStats().calls).toBe(0);
+		expect(hookified.getHookStats().events).toEqual([]);
+		expect(hookified.getHookStats().overflow).toBeUndefined();
+		expect(hookified.getHookStats().registration).toEqual({
 			registered: 0,
 			replaced: 0,
 			removed: 0,
 			removeMisses: 0,
 		});
-		expect(hookified.hookStats.topCalls()).toEqual([]);
-		expect(hookified.hookStats.longestCalls()).toEqual([]);
+		expect(hookified.getHookStats().topCalls()).toEqual([]);
+		expect(hookified.getHookStats().longestCalls()).toEqual([]);
 	});
 
 	test("returns fresh plain objects and serializes identically with JSON.stringify and toJSON", async () => {
@@ -1154,7 +1167,7 @@ describe("HookStats", () => {
 		hookified.onHook({ id: "h1", event: "ev", handler: () => {} });
 		await hookified.hook("ev");
 
-		const events1 = hookified.hookStats.events;
+		const events1 = hookified.getHookStats().events;
 		events1[0].calls = 999;
 		events1[0].hooks[0].calls = 999;
 		events1.push({
@@ -1169,22 +1182,22 @@ describe("HookStats", () => {
 			hooks: [],
 		});
 
-		const duration1 = hookified.hookStats.duration;
+		const duration1 = hookified.getHookStats().duration;
 		duration1.sum = 999;
 
-		const registration1 = hookified.hookStats.registration;
+		const registration1 = hookified.getHookStats().registration;
 		registration1.registered = 999;
 
-		expect(hookified.hookStats.events).toHaveLength(1);
-		expect(hookified.hookStats.events[0].calls).toBe(1);
-		expect(hookified.hookStats.events[0].hooks[0].calls).toBe(1);
-		expect(hookified.hookStats.duration.sum).toBe(3);
-		expect(hookified.hookStats.registration.registered).toBe(1);
+		expect(hookified.getHookStats().events).toHaveLength(1);
+		expect(hookified.getHookStats().events[0].calls).toBe(1);
+		expect(hookified.getHookStats().events[0].hooks[0].calls).toBe(1);
+		expect(hookified.getHookStats().duration.sum).toBe(3);
+		expect(hookified.getHookStats().registration.registered).toBe(1);
 
 		// JSON round-trip without overflow
-		const jsonNoOverflow = hookified.hookStats.toJSON();
+		const jsonNoOverflow = hookified.getHookStats().toJSON();
 		expect("overflow" in jsonNoOverflow).toBe(false);
-		expect(JSON.parse(JSON.stringify(hookified.hookStats))).toStrictEqual(
+		expect(JSON.parse(JSON.stringify(hookified.getHookStats()))).toStrictEqual(
 			jsonNoOverflow,
 		);
 
@@ -1194,18 +1207,18 @@ describe("HookStats", () => {
 		}
 		await hookified.hook("ov-999");
 
-		const overflow1 = hookified.hookStats.overflow;
+		const overflow1 = hookified.getHookStats().overflow;
 		expect(overflow1).toBeDefined();
 		if (overflow1) {
 			overflow1.calls = 999;
 			overflow1.duration.sum = 999;
 		}
-		expect(hookified.hookStats.overflow?.calls).toBe(1);
-		expect(hookified.hookStats.overflow?.duration.sum).toBe(2);
+		expect(hookified.getHookStats().overflow?.calls).toBe(1);
+		expect(hookified.getHookStats().overflow?.duration.sum).toBe(2);
 
-		const jsonWithOverflow = hookified.hookStats.toJSON();
+		const jsonWithOverflow = hookified.getHookStats().toJSON();
 		expect(jsonWithOverflow.overflow).toBeDefined();
-		expect(JSON.parse(JSON.stringify(hookified.hookStats))).toStrictEqual(
+		expect(JSON.parse(JSON.stringify(hookified.getHookStats()))).toStrictEqual(
 			jsonWithOverflow,
 		);
 	});
@@ -1330,7 +1343,9 @@ describe("HookStats", () => {
 		await hookified.hook("wf", 1);
 		await hookified.hook("ph", 1);
 
-		const wfEvent = hookified.hookStats.events.find((e) => e.event === "wf");
+		const wfEvent = hookified
+			.getHookStats()
+			.events.find((e) => e.event === "wf");
 		expect(wfEvent?.handlers).toBe(1);
 		expect(wfEvent?.hooks).toHaveLength(1);
 		expect(wfEvent?.hooks[0].id).toBe("wf-id");
@@ -1338,7 +1353,9 @@ describe("HookStats", () => {
 		expect(wfEvent?.errors).toBe(1);
 		expect(wfEvent?.hooks[0].errors).toBe(1);
 
-		const phEvent = hookified.hookStats.events.find((e) => e.event === "ph");
+		const phEvent = hookified
+			.getHookStats()
+			.events.find((e) => e.event === "ph");
 		expect(phEvent?.handlers).toBe(1);
 		expect(phEvent?.hooks).toHaveLength(1);
 		expect(phEvent?.hooks[0].id).toBe("ph-id");
@@ -1354,8 +1371,8 @@ describe("HookStats", () => {
 		hookified.emit("ping", "hello");
 
 		expect(nowSpy).not.toHaveBeenCalled();
-		expect(hookified.hookStats.calls).toBe(0);
-		expect(hookified.hookStats.events).toEqual([]);
+		expect(hookified.getHookStats().calls).toBe(0);
+		expect(hookified.getHookStats().events).toEqual([]);
 	});
 
 	test("keeps separate handler stats when one hook object is live on two events", async () => {
@@ -1376,21 +1393,29 @@ describe("HookStats", () => {
 		await hookified.hook("two");
 		await hookified.hook("two");
 
-		const one = hookified.hookStats.events.find((row) => row.event === "one");
-		const two = hookified.hookStats.events.find((row) => row.event === "two");
+		const one = hookified
+			.getHookStats()
+			.events.find((row) => row.event === "one");
+		const two = hookified
+			.getHookStats()
+			.events.find((row) => row.event === "two");
 		expect(one?.calls).toBe(1);
 		expect(two?.calls).toBe(2);
 		expect(one?.hooks[0]?.calls).toBe(1);
 		expect(two?.hooks[0]?.calls).toBe(2);
-		expect(hookified.hookStats.topCalls().map((row) => row.calls)).toEqual([
-			2, 1,
-		]);
+		expect(
+			hookified
+				.getHookStats()
+				.topCalls()
+				.map((row) => row.calls),
+		).toEqual([2, 1]);
 	});
 
-	test("leaves the stats and _stats names free for subclasses", async () => {
+	test("leaves the stats, _stats, and hookStats names free for subclasses", async () => {
 		const plain = new Hookified();
 		expect("stats" in plain).toBe(false);
 		expect("_stats" in plain).toBe(false);
+		expect("hookStats" in plain).toBe(false);
 
 		class KeyvLike extends Hookified {
 			private _stats = { enabled: true, hits: 0 };
@@ -1422,23 +1447,26 @@ describe("HookStats", () => {
 		keyvLike.onHook({ id: "k", event: "ev", handler: () => {} });
 		await keyvLike.hook("ev");
 		expect(keyvLike.stats).toEqual({ enabled: true, hits: 0 });
-		expect(keyvLike.hookStats.calls).toBe(1);
+		expect(keyvLike.getHookStats().calls).toBe(1);
 
 		keyvLike.stats = { enabled: false, hits: 3 };
 		keyvLike.hookSync("ev");
 		expect(keyvLike.stats).toEqual({ enabled: false, hits: 3 });
-		expect(keyvLike.hookStats.calls).toBe(2);
+		expect(keyvLike.getHookStats().calls).toBe(2);
 
 		const memcacheLike = new MemcacheLike();
 		memcacheLike.onHook({ id: "m", event: "ev", handler: () => {} });
 		await memcacheLike.hook("ev");
 		await expect(memcacheLike.stats()).resolves.toEqual({ pid: "1" });
-		expect(memcacheLike.hookStats.calls).toBe(1);
+		expect(memcacheLike.getHookStats().calls).toBe(1);
 	});
 
 	test("keeps recording operations off the stats object", () => {
 		const hookified = new Hookified({ enableStats: true });
-		const stats = hookified.hookStats as unknown as Record<string, unknown>;
+		const stats = hookified.getHookStats() as unknown as Record<
+			string,
+			unknown
+		>;
 		expect(stats.recordRegister).toBeUndefined();
 		expect(stats.recordRemove).toBeUndefined();
 		expect(stats.beginDispatch).toBeUndefined();
@@ -1447,7 +1475,7 @@ describe("HookStats", () => {
 
 	test("reads stats through a proxy of HookStats", async () => {
 		const hookified = new Hookified({ enableStats: true });
-		const view = new Proxy(hookified.hookStats, {});
+		const view = new Proxy(hookified.getHookStats(), {});
 		expect(view.calls).toBe(0);
 		expect(view.enabled).toBe(true);
 
@@ -1458,12 +1486,12 @@ describe("HookStats", () => {
 
 		const wrapped = new Hookified({ enableStats: true });
 		// biome-ignore lint/suspicious/noExplicitAny: proxy stands in for the stats field
-		(wrapped as any)._hookStats = new Proxy(wrapped.hookStats, {});
+		(wrapped as any)._hookStats = new Proxy(wrapped.getHookStats(), {});
 		wrapped.onHook({ id: "q", event: "ev", handler: () => {} });
 		await wrapped.hook("ev");
 		wrapped.hookSync("ev");
-		expect(wrapped.hookStats.calls).toBe(2);
-		expect(wrapped.hookStats.events[0]?.hooks[0]?.id).toBe("q");
+		expect(wrapped.getHookStats().calls).toBe(2);
+		expect(wrapped.getHookStats().events[0]?.hooks[0]?.id).toBe("q");
 	});
 
 	test("enforceBeforeAfter validation failures record nothing", async () => {
@@ -1487,11 +1515,11 @@ describe("HookStats", () => {
 		expect(() => hookified.removeEventHooks("bad")).toThrow();
 
 		expect(nowSpy).not.toHaveBeenCalled();
-		expect(hookified.hookStats.calls).toBe(0);
-		expect(hookified.hookStats.errors).toBe(0);
-		expect(hookified.hookStats.blocked).toBe(0);
-		expect(hookified.hookStats.events).toEqual([]);
-		expect(hookified.hookStats.registration).toEqual({
+		expect(hookified.getHookStats().calls).toBe(0);
+		expect(hookified.getHookStats().errors).toBe(0);
+		expect(hookified.getHookStats().blocked).toBe(0);
+		expect(hookified.getHookStats().events).toEqual([]);
+		expect(hookified.getHookStats().registration).toEqual({
 			registered: 0,
 			replaced: 0,
 			removed: 0,

@@ -23,7 +23,7 @@
 - WaterfallHook for sequential data transformation pipelines
 - ParallelHook for concurrent fan-out execution with collected results
 - Tag hooks and look them up across events with `getHooksByTag` and `getTaggedHooks`
-- Optional hook stats, off by default unless you set `enableStats` or `hookStats.enabled`
+- Optional hook stats, off by default unless you set `enableStats` or `getHookStats().enabled`
 - No package dependencies and only 250KB in size
 - Fast and Efficient with [Benchmarks](#benchmarks)
 - Maintained on a regular basis!
@@ -45,10 +45,10 @@
   - [.eventLogger](#eventlogger)
   - [.hooks](#hooks-1)
   - [.throwOnHookError](#throwOnHookError)
-  - [.hookStats](#hookstats)
-    - [.hookStats.resetStats()](#hookstatsresetstats)
-    - [.hookStats.topCalls()](#hookstatstopcalls)
-    - [.hookStats.longestCalls()](#hookstatslongestcalls)
+  - [.getHookStats()](#gethookstats)
+    - [.getHookStats().resetStats()](#gethookstatsresetstats)
+    - [.getHookStats().topCalls()](#gethookstatstopcalls)
+    - [.getHookStats().longestCalls()](#gethookstatslongestcalls)
   - [.useHookClone](#usehookclone)
   - [.addHook(event, handler)](#addhookevent-handler)
   - [.afterHook(eventName, ...args)](#afterhookeventname-args)
@@ -729,13 +729,13 @@ myClass.throwOnHookError = false;
 console.log(myClass.throwOnHookError); // false
 ```
 
-## .hookStats
+## .getHookStats()
 
-This getter returns the `HookStats` collector for this instance. Stats collection is off by default. To start collection, pass `enableStats: true` to the constructor, or set `hookStats.enabled = true`.
+This method returns the `HookStats` collector for this instance. Stats collection is off by default. To start collection, pass `enableStats: true` to the constructor, or set `getHookStats().enabled = true`.
 
-Set `hookStats.enabled = false` to pause collection and keep the current data. Set `hookStats.enabled = true` again to resume the same collector.
+Set `getHookStats().enabled = false` to pause collection and keep the current data. Set `getHookStats().enabled = true` again to resume the same collector.
 
-Version 3.2.0 named this getter `.stats`. That name caused type errors in subclasses that have their own `stats` member. Version 3.3.0 changed the name to `.hookStats`. If your code reads `.stats` for hook stats, change it to `.hookStats`.
+Version 3.2.0 used the getter `.stats`. Version 3.3.0 used the getter `.hookStats`. Call `getHookStats()` to read the collector.
 
 The collector exposes these properties:
 
@@ -749,7 +749,7 @@ The collector exposes these properties:
 - `.events` (`HookEventStats[]`): Per-event stats in insertion order, with live per-hook rows in execution order.
 - `.overflow` (`HookStatsTotals | undefined`): Totals for events after the first 1000 distinct names, or `undefined` before that cap.
 - `.registration` (`HookRegistrationStats`): Counts for `registered`, `replaced`, `removed`, and `removeMisses`.
-- `.toJSON()` (`HookStatsJSON`): Returns a plain JSON snapshot. `JSON.stringify(myClass.hookStats)` uses this method.
+- `.toJSON()` (`HookStatsJSON`): Returns a plain JSON snapshot. `JSON.stringify(myClass.getHookStats())` uses this method.
 
 ```javascript
 const myClass = new MyClass({ enableStats: true });
@@ -764,47 +764,47 @@ myClass.onHook({
 
 await myClass.hook('before:save', {});
 
-console.log(myClass.hookStats.calls); // 1
-console.log(myClass.hookStats.errors); // 0
-console.log(myClass.hookStats.duration); // { count: 1, sum: ..., min: ..., max: ..., last: ..., mean: ... }
-console.log(myClass.hookStats.registration); // { registered: 1, replaced: 0, removed: 0, removeMisses: 0 }
+console.log(myClass.getHookStats().calls); // 1
+console.log(myClass.getHookStats().errors); // 0
+console.log(myClass.getHookStats().duration); // { count: 1, sum: ..., min: ..., max: ..., last: ..., mean: ... }
+console.log(myClass.getHookStats().registration); // { registered: 1, replaced: 0, removed: 0, removeMisses: 0 }
 
 // Pause collection and keep current data
-myClass.hookStats.enabled = false;
+myClass.getHookStats().enabled = false;
 await myClass.hook('before:save', {});
-console.log(myClass.hookStats.calls); // 1
+console.log(myClass.getHookStats().calls); // 1
 
 // Resume collection on the same collector
-myClass.hookStats.enabled = true;
+myClass.getHookStats().enabled = true;
 await myClass.hook('before:save', {});
-console.log(myClass.hookStats.calls); // 2
+console.log(myClass.getHookStats().calls); // 2
 ```
 
-### .hookStats.resetStats()
+### .getHookStats().resetStats()
 
-This method clears all event, handler, duration, overflow, and registration stats. It leaves `hookStats.enabled` unchanged.
+This method clears all event, handler, duration, overflow, and registration stats. It leaves `getHookStats().enabled` unchanged.
 
 ```javascript
-myClass.hookStats.resetStats();
-console.log(myClass.hookStats.calls); // 0
-console.log(myClass.hookStats.events); // []
+myClass.getHookStats().resetStats();
+console.log(myClass.getHookStats().calls); // 0
+console.log(myClass.getHookStats().events); // []
 ```
 
-### .hookStats.topCalls()
+### .getHookStats().topCalls()
 
 This method returns up to 20 live hooks. The list sorts by `calls` from high to low, then by `event` and `id` from A to Z. A hook without an `id` sorts before a hook with an `id`.
 
 ```javascript
-const busiest = myClass.hookStats.topCalls();
+const busiest = myClass.getHookStats().topCalls();
 console.log(busiest); // [{ event: 'before:save', id: 'validate', calls: 2, errors: 0, skipped: 0, duration: ... }]
 ```
 
-### .hookStats.longestCalls()
+### .getHookStats().longestCalls()
 
 This method returns up to 20 live hooks. The list sorts by `duration.max` from high to low, then by `event` and `id` from A to Z. This method excludes hooks with `duration.count === 0`.
 
 ```javascript
-const slowest = myClass.hookStats.longestCalls();
+const slowest = myClass.getHookStats().longestCalls();
 console.log(slowest); // [{ event: 'before:save', id: 'validate', calls: 2, errors: 0, skipped: 0, duration: ... }]
 ```
 
@@ -1503,11 +1503,11 @@ service.eventLogger = undefined;
 
 # Hook Stats
 
-Hookified includes an optional `HookStats` collector on `.hookStats`. Collection is off by default and adds no clock reads or allocations when off. To collect stats, pass `enableStats: true` to the constructor, or set `hookStats.enabled = true`.
+Hookified includes an optional `HookStats` collector on `.getHookStats()`. Collection is off by default and adds no clock reads or allocations when off. To collect stats, pass `enableStats: true` to the constructor, or set `getHookStats().enabled = true`.
 
 ## What Hookified Collects
 
-When `hookStats.enabled` is `true`, Hookified collects these metrics:
+When `getHookStats().enabled` is `true`, Hookified collects these metrics:
 
 - **Dispatches**: Each call to `.hook()` or `.hookSync()` with at least one handler increments `calls` on the event. Each handler that starts increments its own `calls`. Empty dispatches record nothing.
 - **Errors**: Thrown handler errors and late promise rejections from `.hookSync()` increment `errors` on the handler and event.
@@ -1515,7 +1515,7 @@ When `hookStats.enabled` is `true`, Hookified collects these metrics:
 - **Blocked dispatches**: Calls to `.hook()` or `.hookSync()` that `allowDeprecated: false` blocks increment `blocked` on the event. Blocked registrations record nothing.
 - **`pending` dispatches**: Active calls in `.hook()` show `pending` as `calls - duration.count` on the handler, event, and totals until they finish.
 - **Durations**: Each handler runs with two `performance.now()` reads. Each dispatch records one event duration sample equal to the sum of its handler durations.
-- **Registration**: `hookStats.registration` counts `registered` inserts, `replaced` same-id updates, `removed` hooks (plus `.onceHook()` self-removal), and `removeMisses` on single-hook removals.
+- **Registration**: `getHookStats().registration` counts `registered` inserts, `replaced` same-id updates, `removed` hooks (plus `.onceHook()` self-removal), and `removeMisses` on single-hook removals.
 
 ## Example
 
@@ -1540,12 +1540,12 @@ service.onHook({
 
 await service.hook('before:save', { id: 1 });
 
-console.log(service.hookStats.calls); // 1
-console.log(service.hookStats.duration.mean); // duration in ms
-console.log(service.hookStats.events[0].hooks[0]); // { id: 'validate', calls: 1, errors: 0, skipped: 0, pending: 0, duration: ... }
-console.log(service.hookStats.topCalls()); // top 20 live hooks by calls
-console.log(service.hookStats.longestCalls()); // top 20 live hooks by duration.max
-console.log(JSON.stringify(service.hookStats)); // plain JSON snapshot from toJSON()
+console.log(service.getHookStats().calls); // 1
+console.log(service.getHookStats().duration.mean); // duration in ms
+console.log(service.getHookStats().events[0].hooks[0]); // { id: 'validate', calls: 1, errors: 0, skipped: 0, pending: 0, duration: ... }
+console.log(service.getHookStats().topCalls()); // top 20 live hooks by calls
+console.log(service.getHookStats().longestCalls()); // top 20 live hooks by duration.max
+console.log(JSON.stringify(service.getHookStats())); // plain JSON snapshot from toJSON()
 ```
 
 ## Units and Precision
@@ -1554,17 +1554,17 @@ All durations use float milliseconds from `performance.now()`. The collector kee
 
 ## Top 20 Leaderboards
 
-`hookStats.topCalls()` and `hookStats.longestCalls()` read live hook rows at call time and return at most 20 items. `topCalls()` sorts by `calls` from high to low. `longestCalls()` sorts by `duration.max` from high to low and excludes hooks with `duration.count === 0`. Both methods break ties by `event` and then by `id` from A to Z, with hooks without an `id` first. When you remove a hook, it leaves both lists, while event totals stay.
+`getHookStats().topCalls()` and `getHookStats().longestCalls()` read live hook rows at call time and return at most 20 items. `topCalls()` sorts by `calls` from high to low. `longestCalls()` sorts by `duration.max` from high to low and excludes hooks with `duration.count === 0`. Both methods break ties by `event` and then by `id` from A to Z, with hooks without an `id` first. When you remove a hook, it leaves both lists, while event totals stay.
 
 ## 1000-Event Cap
 
-Hookified tracks up to 1000 distinct event names individually while stats are on. A name keeps its slot until `resetStats()`, including after you remove its hooks. Events after the 1000th fold into `hookStats.overflow`, which stays `undefined` before the 1001st distinct event name. Overflow totals count toward the top-level totals on `hookStats`, and `registration.registered` still increments. Overflow hooks have no per-hook rows, so they do not appear in `events`, `topCalls()`, or `longestCalls()`.
+Hookified tracks up to 1000 distinct event names individually while stats are on. A name keeps its slot until `resetStats()`, including after you remove its hooks. Events after the 1000th fold into `getHookStats().overflow`, which stays `undefined` before the 1001st distinct event name. Overflow totals count toward the top-level totals on `getHookStats()`, and `registration.registered` still increments. Overflow hooks have no per-hook rows, so they do not appear in `events`, `topCalls()`, or `longestCalls()`.
 
 ## Scope Notes
 
 - **Events with `.emit()`**: Hookified does not collect stats for `Eventified.emit()`.
 - **`WaterfallHook` and `ParallelHook`**: Each `WaterfallHook` or `ParallelHook` that you register through `.onHook()` counts as one handler row. A step that throws inside `WaterfallHook` counts as one hook error. A step that rejects inside `ParallelHook` settles internally and counts as zero hook errors.
-- **Subclasses**: `.hookStats` is a getter. Hookified stores the collector on `_hookStats`. Hookified does not use the names `stats` and `_stats`. A subclass can use these names for its own data.
+- **Subclasses**: Call `getHookStats()` to read the collector. Hookified stores the collector on `_hookStats`. A subclass can use `stats`, `_stats`, and `hookStats` for its own data.
 
 # Benchmarks
 
