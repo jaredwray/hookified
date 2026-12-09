@@ -40,7 +40,7 @@ export type {
 
 export class Hookified extends Eventified {
 	private readonly _hooks: Map<string, IHook[]>;
-	private readonly _stats: HookStats;
+	private readonly _hookStats: HookStats;
 	private _throwOnHookError = false;
 	private _enforceBeforeAfter = false;
 	private _deprecatedHooks: Map<string, string>;
@@ -54,7 +54,7 @@ export class Hookified extends Eventified {
 			throwOnEmptyListeners: options?.throwOnEmptyListeners,
 		});
 		this._hooks = new Map();
-		this._stats = new HookStats(options?.enableStats ?? false, this._hooks);
+		this._hookStats = new HookStats(options?.enableStats ?? false, this._hooks);
 		this._deprecatedHooks = options?.deprecatedHooks
 			? new Map(options.deprecatedHooks)
 			: new Map();
@@ -88,8 +88,8 @@ export class Hookified extends Eventified {
 	 * Gets the hook stats collector.
 	 * @returns {HookStats}
 	 */
-	public get stats(): HookStats {
-		return this._stats;
+	public get hookStats(): HookStats {
+		return this._hookStats;
 	}
 
 	/**
@@ -247,8 +247,8 @@ export class Hookified extends Eventified {
 			this._hooks.set(hook.event, [entry]);
 		}
 
-		const stats = this._stats;
-		if (stats instanceof HookStats && stats.enabled) {
+		const stats = this._hookStats;
+		if (stats.enabled) {
 			statsRecorder.recordRegister(stats, hook.event, entry, replaced);
 		}
 
@@ -381,8 +381,8 @@ export class Hookified extends Eventified {
 					this._hooks.delete(hook.event);
 				}
 
-				const stats = this._stats;
-				if (stats instanceof HookStats && stats.enabled) {
+				const stats = this._hookStats;
+				if (stats.enabled) {
 					statsRecorder.recordRemove(stats, 1);
 				}
 
@@ -390,8 +390,8 @@ export class Hookified extends Eventified {
 			}
 		}
 
-		const stats = this._stats;
-		if (stats instanceof HookStats && stats.enabled) {
+		const stats = this._hookStats;
+		if (stats.enabled) {
 			statsRecorder.recordRemoveMiss(stats);
 		}
 
@@ -423,8 +423,8 @@ export class Hookified extends Eventified {
 	 */
 	public async hook<T>(event: string, ...arguments_: T[]) {
 		this.validateHookName(event);
-		const stats = this._stats;
-		if (stats instanceof HookStats && stats.enabled) {
+		const stats = this._hookStats;
+		if (stats.enabled) {
 			if (!this.checkDeprecatedHook(event)) {
 				statsRecorder.recordBlocked(stats, event);
 				return;
@@ -511,8 +511,8 @@ export class Hookified extends Eventified {
 	 */
 	public hookSync<T>(event: string, ...arguments_: T[]): void {
 		this.validateHookName(event);
-		const stats = this._stats;
-		if (stats instanceof HookStats && stats.enabled) {
+		const stats = this._hookStats;
+		if (stats.enabled) {
 			if (!this.checkDeprecatedHook(event)) {
 				statsRecorder.recordBlocked(stats, event);
 				return;
@@ -750,8 +750,8 @@ export class Hookified extends Eventified {
 					this._hooks.delete(event);
 				}
 
-				const stats = this._stats;
-				if (stats instanceof HookStats && stats.enabled) {
+				const stats = this._hookStats;
+				if (stats.enabled) {
 					statsRecorder.recordRemove(stats, 1);
 				}
 
@@ -759,8 +759,8 @@ export class Hookified extends Eventified {
 			}
 		}
 
-		const stats = this._stats;
-		if (stats instanceof HookStats && stats.enabled) {
+		const stats = this._hookStats;
+		if (stats.enabled) {
 			statsRecorder.recordRemoveMiss(stats);
 		}
 
@@ -772,8 +772,8 @@ export class Hookified extends Eventified {
 	 * @returns {void}
 	 */
 	public clearHooks() {
-		const stats = this._stats;
-		if (stats instanceof HookStats && stats.enabled) {
+		const stats = this._hookStats;
+		if (stats.enabled) {
 			let count = 0;
 			for (const eventHandlers of this._hooks.values()) {
 				count += eventHandlers.length;
@@ -794,8 +794,8 @@ export class Hookified extends Eventified {
 		if (eventHandlers) {
 			const removed = [...eventHandlers];
 			this._hooks.delete(event);
-			const stats = this._stats;
-			if (stats instanceof HookStats && stats.enabled) {
+			const stats = this._hookStats;
+			if (stats.enabled) {
 				statsRecorder.recordRemove(stats, removed.length);
 			}
 			return removed;
