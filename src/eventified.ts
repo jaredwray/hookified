@@ -472,7 +472,7 @@ export class Eventified implements IEventEmitter {
 	 * @returns {void}
 	 */
 	public setMaxListeners(n: number): void {
-		this._maxListeners = n < 0 ? 0 : n;
+		this._maxListeners = Math.max(n, 0);
 	}
 
 	/**
