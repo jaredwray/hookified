@@ -80,7 +80,7 @@
     "@monstermann/tinybench-pretty-printer": "^0.3.0",
     "@types/node": "^24.19.5",
     "@vitest/coverage-v8": "^5.1.2",
-    "docula": "^3.0.2",
+    "docula": "^3.0.3",
     "emittery": "^2.1.0",
     "eventemitter3": "^5.0.4",
     "hookable": "^6.1.2",
