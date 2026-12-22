@@ -7,8 +7,8 @@ dangerouslyAllowAllBuilds: false
 trustPolicy: no-downgrade
 
 overrides:
-  # miniflare pins undici 7.29.1 exactly, so that request cannot reach a patched release on its own.
-  "undici@>=7.0.0 <7.30.1": "8.12.2"
+  # docula transitive packages request undici ^7. Without this pin they resolve to 7.30.5.
+  "undici@>=7.0.0 <7.30.1": "8.14.1"
   # miniflare requires the exact version ws 8.21.0. That version has GHSA-37g9-w4hg-h9qr. The override pins ws 8.23.2.
   "miniflare>ws": "8.23.2"
 
