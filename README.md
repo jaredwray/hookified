@@ -2035,7 +2035,18 @@ console.log(removed.length); // number of hooks removed
 
 # How to Contribute
 
-Hookified is written in TypeScript and tests are written with `vitest`. To setup the environment and run the tests:
+[Open an issue](https://github.com/jaredwray/hookified/issues/new/choose) to report a bug, request a feature, or suggest a documentation change.
+For bugs, include the package version, a small example, and the expected and actual results.
+
+Only maintainers and trusted collaborators can open pull requests.
+[Read why Jared changed how he accepts open source contributions](https://jaredwray.com/blog/open-source-contributions).
+
+See the [contribution guide](https://github.com/jaredwray/hookified/blob/main/CONTRIBUTING.md) and [Code of Conduct](https://github.com/jaredwray/hookified/blob/main/CODE_OF_CONDUCT.md).
+To report a vulnerability in private, follow the [security policy](https://github.com/jaredwray/hookified/blob/main/SECURITY.md).
+
+## Local Tests
+
+Hookified uses TypeScript and Vitest. Run the tests with this command.
 
 ```bash
 pnpm i && pnpm test
@@ -2046,8 +2057,6 @@ Note that we are using `pnpm` as our package manager. If you don't have it insta
 ```bash
 npm install -g pnpm
 ```
-
-To contribute follow the [Contributing Guidelines](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
 
 # License and Copyright
 
